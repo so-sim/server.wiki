@@ -100,3 +100,53 @@ List<Event> findAllByEventIdList(@Param("groupId") long groupId, @Param("eventId
 ```
 
 1차 배포 당시 해당 API 개발자의 코드이다. 메서드 하나가 약 270줄 가량의 라인으로 서비스 코드를 다 지웠음에도 불구하고 라인 수가 어마어마한 형태이다.<br>
+위 코드를 리팩토링 하는 순간 `QueryDSL`을 고려했으며 직관적인 쿼리 작성이 가능하다는 관점으로 도입을 시도했다.
+
+## 필터링 조건
+### 기간
+```java
+if (eventListReq.getYear() != null && eventListReq.getMonth() != null && eventListReq.getWeek() == null) {}
+if (eventListReq.getToday() != null && eventListReq.getToday().equals("true")) {}
+```
+유추할 수 있는 정보는 `Year`, `Month`, `Week`, `Today` 등의 변수를 활용해서 해당 기간의 데이터를 조회하는 형태인 듯했다.
+
+`between`을 활요한 형태로 수정했으며 2개의 기간 사이의 해당되는 데이터를 조회하는 플로우로 변경했다.
+```java
+private BooleanExpression betweenTime(LocalDate startDate, LocalDate endDate) {
+    return startDate == null ? null : event.date.between(startDate, endDate);
+}
+```
+
+### 닉네임
+`Nickname` 이란 변수를 활용해 `Nickname`이 일치하는 데이터만 조회하는 플로우
+```java
+private BooleanExpression equalsNickname(String nickname) {
+    return StringUtils.isBlank(nickname) ? null : event.nickname.eq(nickname);
+}
+```
+
+### 납부 여부
+1차에선 `PaymentType`, 2차에선 `Situation`으로 수정되었으며 `미납`, `완납` 등의 일치 데이터만 조회하는 플로우
+```java
+private BooleanExpression equalsSituation(Situation situation) {
+    return situation == null ? null : event.situation.eq(situation);
+}
+```
+---
+### 최종 필터링 메서드
+```java
+private JPAQuery<Event> filterEvent(FilterEventRequest filterEventRequest) {
+    return jpaQueryFactory
+            .selectFrom(event)
+            .where(
+                    equalsGroup(filterEventRequest.getGroupId()),
+                    betweenTime(filterEventRequest.getStartDate(), filterEventRequest.getEndDate()),
+                    equalsNickname(filterEventRequest.getNickname()),
+                    equalsSituation(filterEventRequest.getSituation()),
+                    event.status.ne(Status.DELETED)
+            )
+            .orderBy(event.date.asc(), event.id.asc());
+}
+```
+동적 쿼리 최적화의 `QueryDSL` 도입으로 인해 270줄 가량의 라인에서 전체 50줄 정도로 압축됐고 직관적인 쿼리문 작성이 가능해졌다.<br>
+필터링 API에 국한되지 않고 여러 동적 쿼리가 필요한 API나 비즈니스 로직에서 활용할 수 있는 라이브러리라는 점에서 많은 배움을 얻었다.
