@@ -99,7 +99,7 @@ List<Event> findAllByEventIdList(@Param("groupId") long groupId, @Param("eventId
     }
 ```
 
-1차 배포 당시 해당 API 개발자의 코드이다. 메서드 하나가 약 270줄 가량의 라인으로 서비스 코드를 다 지웠음에도 불구하고 라인 수가 어마어마한 형태이다.<br>
+1차 배포 당시 해당 API 개발자의 코드이다. 메서드 하나가 약 400줄 가량의 라인으로 서비스 코드를 다 지웠음에도 불구하고 라인 수가 어마어마한 형태이다.<br>
 위 코드를 리팩토링 하는 순간 `QueryDSL`을 고려했으며 직관적인 쿼리 작성이 가능하다는 관점으로 도입을 시도했다.
 
 ## 필터링 조건
@@ -148,5 +148,5 @@ private JPAQuery<Event> filterEvent(FilterEventRequest filterEventRequest) {
             .orderBy(event.date.asc(), event.id.asc());
 }
 ```
-동적 쿼리 최적화의 `QueryDSL` 도입으로 인해 270줄 가량의 라인에서 전체 50줄 정도로 압축됐고 직관적인 쿼리문 작성이 가능해졌다.<br>
+동적 쿼리 최적화의 `QueryDSL` 도입으로 인해 400줄 가량의 라인에서 전체 50줄 정도로 압축됐고 직관적인 쿼리문 작성이 가능해졌다.<br>
 필터링 API에 국한되지 않고 여러 동적 쿼리가 필요한 API나 비즈니스 로직에서 활용할 수 있는 라이브러리라는 점에서 많은 배움을 얻었다.
